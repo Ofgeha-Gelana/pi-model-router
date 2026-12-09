@@ -10,6 +10,12 @@ A model router you can read and switch off, for the Pi coding agent (`@earendil-
 
 Design: [DESIGN.md](DESIGN.md) · Policy: [POLICY.md](POLICY.md) · Results: [RESULTS.md](RESULTS.md) · Held-out ids: [HELDOUT.md](HELDOUT.md)
 
+## How it works
+
+![How the Pi router picks a model, call by call](docs/router-flow.png)
+
+Read it by number: (1) the task reaches Pi; (2) before every LLM call Pi asks the router; (3) it reads session signals; (4) an engine advises; (5) the policy decides; (6) the switch is priced against the warm cache; (7) Pi calls the chosen model; (8) estimate and actual cost are logged; (9) `/route` and the receipt explain it. Sub-tasks (S) go to a fresh child Pi with a written spec. Source: [docs/router-flow.html](docs/router-flow.html).
+
 ## Quick start (in a container only)
 
 Pi has no permission prompts, and extensions run with full access. Run it only in a container, never on a machine that holds your credentials.
