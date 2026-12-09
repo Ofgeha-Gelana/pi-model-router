@@ -1,0 +1,19 @@
+{
+  "version": "0-prior",
+  "trained_on": "UNTRAINED: hand-set prior weights. Replace with eval/train_logreg.py output from tuning runs before naming this engine 'best'.",
+  "bias": -0.6,
+  "w": {
+    "failed_cmds": 0.45,
+    "failing_tests": 0.6,
+    "same_file_edits": 0.35,
+    "no_progress": 0.4,
+    "clean_calls": -0.55,
+    "err_rate": 1.0,
+    "tests_pass": -0.7,
+    "log_prefix": 0.3,
+    "hint_hard": 0.9,
+    "hint_trivial": -1.2,
+    "task_len": 0.25
+  },
+  "thresholds": { "strong": 0.62, "cheap": 0.3 }
+}
