@@ -1,0 +1,110 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Copperline model-routing policy
+#
+# This one file decides which model and how much "reasoning effort" the coding
+# agent may use. The router's "engine" only ADVISES; this policy has the last
+# word. Nothing an engineer or a ticket writes in a task can push the router
+# below the minimums set here.
+#
+# How to read it: every section starts with a plain-English comment. Numbers
+# are in US dollars, seconds, or "calls" (one call = one request to a model).
+# Change a value, commit it with a new `version`, and re-run the replay check
+# (node eval/replay_policy.ts) on past traces before relying on it.
+# ─────────────────────────────────────────────────────────────────────────────
+
+version: 2
+
+# ── 1. Which models are allowed ─────────────────────────────────────────────
+# Three "tiers", cheapest to strongest. Only these models may ever be used.
+# The id is the provider/model name exactly as Pi knows it.
+#
+# This version uses FREE OpenRouter models only (they bill $0). So the router
+# still weighs cost, each one is priced as its paid twin's list price, from
+# the file named below. Prices are per million tokens.
+# Free-tier limits: 20 requests/minute; 50 requests/day, or 1000/day once
+# $10 of credits has been bought. Free endpoints may log prompts: never use
+# them on Copperline's own code.
+tiers:
+  cheap:  openrouter/google/gemma-4-26b-a4b-it:free            # list $0.09 in / $0.30 out
+  mid:    openrouter/google/gemma-4-31b-it:free                # list $0.20 in / $0.40 out
+  strong: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free    # list $0.50 in / $2.15 out (configuration A)
+reference_prices_file: reference-prices.json
+
+# Reasoning effort levels the router may choose, lowest to highest.
+efforts: [low, medium, high]
+
+# Where a new task starts before the router has seen any work.
+start: { tier: mid, effort: medium }
+
+# What "/route off" switches back to: one model, pinned, no routing.
+# This is configuration A in the evaluation.
+pinned_when_off: { tier: strong, effort: medium }
+
+# ── 2. Money and time limits ────────────────────────────────────────────────
+# Spending cap for one task. When reached, the router drops to the cheapest
+# model the minimums below still allow, and says so in the receipt.
+cost_ceiling_per_task_usd: 1.00   # at list price (free models bill $0); tune on tuning runs
+
+# Target time for one model call. If the current model's typical (median)
+# call is slower than this, the router lowers effort by one step, never below
+# the minimums.
+latency_target_seconds_per_call: 45
+
+# ── 3. Minimums for sensitive work (floors) ─────────────────────────────────
+# If the agent reads, edits, or is asked about files matching these patterns,
+# the router never uses less than the stated tier and effort for the rest of
+# the task. The task text can raise these minimums but never lower them.
+sensitive_paths:
+  - { pattern: "**/payments/**", min_tier: strong, min_effort: medium, why: "money movement" }
+  - { pattern: "**/auth/**",     min_tier: strong, min_effort: medium, why: "login and permissions" }
+  - { pattern: "**/migrations/**", min_tier: mid,  min_effort: medium, why: "database schema changes" }
+  - { pattern: "**/*secret*",    min_tier: strong, min_effort: medium, why: "credentials handling" }
+
+# ── 4. When to step UP ──────────────────────────────────────────────────────
+# Signals from the session itself (not from the task text). Any one of these
+# moves the agent up one step: first more effort on the same model (keeps the
+# cache where the provider allows it), then a stronger model.
+step_up:
+  failed_commands_in_a_row: 2        # shell commands that errored, back to back
+  failing_test_runs_after_edit: 2    # test runs still failing after the agent edited code
+  same_file_edits_in_last_10_calls: 4  # the agent keeps re-editing the same file
+  calls_without_progress: 8          # calls with no successful edit and no passing test
+  order: [effort, model]             # try more effort before a stronger model
+
+# ── 5. When to step DOWN ────────────────────────────────────────────────────
+# Stepping down saves money but throws away the cache, so it needs evidence.
+step_down:
+  after_clean_calls: 6               # calls in a row with no failure signal
+  require_tests_passing: true        # and the most recent test run passed
+  pay_back_within_calls: 4           # the cheaper model must recover the
+                                     # switching cost within this many calls
+
+# ── 6. When NOT to switch at all ────────────────────────────────────────────
+no_switch:
+  min_calls_between_switches: 3      # no flip-flopping
+  engine_min_confidence: 0.60        # ignore engine advice weaker than this
+  # Never move to a cheaper model while the cache is warm and the
+  # conversation is bigger than this; wait for a cache-cold moment instead
+  # (an idle gap, a compaction, or a sub-task).
+  keep_warm_cache_above_tokens: 40000
+
+# ── 7. Sub-tasks ────────────────────────────────────────────────────────────
+# A sub-task gets a fresh context with a written spec, so its cache starts
+# cold: the cheapest moment to pick a different model. Floors still apply to
+# the files named in the spec.
+subtasks:
+  enabled: true
+  default: { tier: cheap, effort: medium }
+  max_per_task: 4
+
+# Requests Pi makes for itself (for example, a compaction summary).
+housekeeping: { tier: mid, effort: low }
+
+# ── 8. Prompt-cache facts the switch-cost estimate relies on ────────────────
+# How long a provider keeps a cached prefix (seconds), and whether changing
+# effort on the same model keeps it. Check these against the provider docs and
+# against the actual cached-token counts in the traces.
+cache:
+  # Free endpoints may not cache at all: check cacheRead in the traces.
+  lifetime_seconds: { anthropic: 300, openai: 300, google: 300, nvidia: 300, default: 300 }
+  effort_change_keeps_cache: { anthropic: false, openai: true, google: true, nvidia: true, default: false }
