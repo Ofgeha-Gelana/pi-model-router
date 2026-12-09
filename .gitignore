@@ -1,0 +1,8 @@
+node_modules/
+plugin/node_modules/
+__pycache__/
+*.pyc
+.env
+scratch/
+# Harbor writes large container logs; commit the files RESULTS.md depends on
+# (result.json, agent/pi/sessions, agent/pi/router-traces) and drop the rest if needed.
