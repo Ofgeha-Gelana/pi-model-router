@@ -1,0 +1,6 @@
+{
+  "_about": "Free OpenRouter models bill $0. The router prices decisions, and RESULTS reports 'cost at list price', as if each free model cost its paid twin's list price. Source: Pi 1.8.0 OpenRouter catalog (paid variant without ':free'), read 2026-12-09. USD per million tokens. cacheWrite 0 = no write premium (writes bill as input).",
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": { "price_as": "openrouter/nvidia/nemotron-3-ultra-550b-a55b", "input": 0.5, "output": 2.15, "cacheRead": 0.1, "cacheWrite": 0 },
+  "openrouter/google/gemma-4-31b-it:free": { "price_as": "openrouter/google/gemma-4-31b-it", "input": 0.2, "output": 0.4, "cacheRead": 0, "cacheWrite": 0 },
+  "openrouter/google/gemma-4-26b-a4b-it:free": { "price_as": "openrouter/google/gemma-4-26b-a4b-it", "input": 0.09, "output": 0.3, "cacheRead": 0.05, "cacheWrite": 0 }
+}
